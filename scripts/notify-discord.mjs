@@ -3,7 +3,8 @@
 //
 //   BUILD=plugify-source2 VERSION=1.2.0 DISCORD_WEBHOOK=... node scripts/notify-discord.mjs
 //
-// Without DISCORD_WEBHOOK the message is printed instead of sent.
+// Without DISCORD_WEBHOOK the message is printed instead of sent. With MESSAGE_ID
+// the announcement already posted by the webhook is edited instead of a new one.
 const INDEX_URL = process.env.BUILDS_INDEX_URL ?? 'https://untrustedmodders.github.io/plugify-builds/index.json';
 const SITE_URL = 'https://plugify.net';
 const COLOR = 0x00dc82;
@@ -13,9 +14,13 @@ const EMOJI = process.env.DISCORD_EMOJI ?? '<:build:1575801801486377000>';
 // Discord allows 4096 characters in an embed description
 const DESCRIPTION_LIMIT = 3000;
 
-const { BUILD, VERSION, DISCORD_WEBHOOK } = process.env;
+const { BUILD, VERSION, DISCORD_WEBHOOK, MESSAGE_ID } = process.env;
 if (!BUILD || !VERSION) {
   console.error('BUILD and VERSION are required.');
+  process.exit(1);
+}
+if (MESSAGE_ID && !/^\d+$/.test(MESSAGE_ID)) {
+  console.error(`MESSAGE_ID must be a Discord message id, got ${JSON.stringify(MESSAGE_ID)}.`);
   process.exit(1);
 }
 
@@ -119,10 +124,11 @@ if (!DISCORD_WEBHOOK) {
 
 // A webhook that is not owned by an application sends components only with this parameter
 const webhook = new URL(DISCORD_WEBHOOK);
+if (MESSAGE_ID) webhook.pathname += `/messages/${MESSAGE_ID}`;
 webhook.searchParams.set('with_components', 'true');
 
 const sent = await fetch(webhook, {
-  method: 'POST',
+  method: MESSAGE_ID ? 'PATCH' : 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(payload),
 });
@@ -130,4 +136,4 @@ if (!sent.ok) {
   console.error(`Discord refused the message: HTTP ${sent.status} ${await sent.text()}`);
   process.exit(1);
 }
-console.log(`✓ Announced ${build.title} v${release.version}.`);
+console.log(`✓ ${MESSAGE_ID ? 'Updated the announcement of' : 'Announced'} ${build.title} v${release.version}.`);

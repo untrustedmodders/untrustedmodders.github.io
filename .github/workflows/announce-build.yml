@@ -1,0 +1,41 @@
+# Posts or edits the Discord announcement of a build release by hand, for
+# example to refresh an old message after the announcement format changed.
+# New releases are announced by deploy.yml.
+name: Announce a build in Discord
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build id
+        default: plugify-source2
+        required: true
+      version:
+        description: Stable version of the build, for example 1.3.0
+        required: true
+      message_id:
+        description: Id of the Discord message to edit; empty posts a new one
+        required: false
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Notify Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          BUILD: ${{ inputs.build }}
+          VERSION: ${{ inputs.version }}
+          MESSAGE_ID: ${{ inputs.message_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "The DISCORD_WEBHOOK secret is not set." >&2
+            exit 1
+          fi
+          node scripts/notify-discord.mjs
