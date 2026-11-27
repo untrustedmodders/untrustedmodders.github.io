@@ -9,6 +9,9 @@ const INDEX_URL = process.env.BUILDS_INDEX_URL ?? 'https://untrustedmodders.gith
 const SITE_URL = 'https://plugify.net';
 const COLOR = 0x00dc82;
 const SPACER_URL = `${SITE_URL}/discord/embed-spacer.png`;
+// The mascots from the plugify-mascot repository, rendered into public/discord/mascots
+const MASCOTS = ['pluggy', 'sockie', 'volt', 'dock'];
+const GAMES = { cs2: 'Counter-Strike 2' };
 // Custom emoji of the Discord server shown before the title, an empty value removes it
 const EMOJI = process.env.DISCORD_EMOJI ?? '<:build:1575801801486377000>';
 // Discord allows 4096 characters in an embed description
@@ -60,7 +63,7 @@ function formatComponents(release, previous) {
     lines.push(old ? `- ${name} ${old} → ${c.version}` : `- ${name} ${c.version} (new)`);
   }
   for (const name of before.keys()) lines.push(`- ${name} (removed)`);
-  return lines.length ? `**Updated components**\n${lines.join('\n')}` : '';
+  return lines.length ? `**What's changed**\n${lines.join('\n')}` : '';
 }
 
 function limit(text) {
@@ -85,7 +88,13 @@ if (!release) {
 
 const stable = build.releases.filter(r => r.channel === 'stable');
 const previous = stable[stable.indexOf(release) + 1];
-const description = [formatComponents(release, previous), formatChangelog(release.changelog ?? '')]
+// The mascots take turns release by release, so neighbours never repeat and
+// editing an announcement later keeps its mascot
+const mascot = MASCOTS[(stable.length - 1 - stable.indexOf(release)) % MASCOTS.length];
+
+const games = (build.games ?? []).map(game => `**${GAMES[game] ?? game}**`).join(', ');
+const intro = `A new stable build${games ? ` for ${games}` : ''} is ready to download.`;
+const description = [intro, formatComponents(release, previous), formatChangelog(release.changelog ?? '')]
   .filter(Boolean)
   .join('\n\n');
 
@@ -93,11 +102,18 @@ const page = `${SITE_URL}/builds/${BUILD.replace(/^plugify-/, '')}`;
 const payload = {
   embeds: [
     {
+      author: { name: 'New build released' },
       title: `${EMOJI} ${build.title} · v${release.version}`.trim(),
       url: page,
       description: limit(description),
       color: COLOR,
-      fields: [{ name: 'Plugify core', value: release.core, inline: true }],
+      thumbnail: { url: `${SITE_URL}/discord/mascots/${mascot}.png` },
+      fields: [
+        { name: 'Version', value: release.version, inline: true },
+        { name: 'Plugify core', value: release.core, inline: true },
+        ...(previous ? [{ name: 'Previous build', value: previous.version, inline: true }] : []),
+      ],
+      footer: { text: 'plugify.net' },
       // A transparent 500x2 strip, the same one the other embeds of the server use, so they all have one width
       image: { url: SPACER_URL },
       timestamp: new Date(release.date).toISOString(),
