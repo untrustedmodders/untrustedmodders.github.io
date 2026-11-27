@@ -7,10 +7,11 @@
 const INDEX_URL = process.env.BUILDS_INDEX_URL ?? 'https://untrustedmodders.github.io/plugify-builds/index.json';
 const SITE_URL = 'https://plugify.net';
 const COLOR = 0x00dc82;
+const SPACER_URL = `${SITE_URL}/discord/embed-spacer.png`;
 // Custom emoji of the Discord server shown before the title, an empty value removes it
 const EMOJI = process.env.DISCORD_EMOJI ?? '<:build:1575801801486377000>';
 // Discord allows 4096 characters in an embed description
-const CHANGELOG_LIMIT = 1800;
+const DESCRIPTION_LIMIT = 3000;
 
 const { BUILD, VERSION, DISCORD_WEBHOOK } = process.env;
 if (!BUILD || !VERSION) {
@@ -18,21 +19,48 @@ if (!BUILD || !VERSION) {
   process.exit(1);
 }
 
-// The release notes are written by release-please: drop the version heading
-// and the commit links, turn section headings into bold lines.
+// The release notes are written by release-please: drop the version heading,
+// the commit links and the "bump ..." entries (the component list below says
+// the same with versions), turn section headings into bold lines.
 function formatChangelog(changelog) {
-  const text = changelog
+  const sections = changelog
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
     .replace(/&amp;/g, '&')
     .replace(/^##? .*$/m, '')
     .replace(/ \(\[[0-9a-f]{7,}\]\([^)]*\)\)/g, '')
-    .replace(/^### (.*)$/gm, '**$1**')
-    .replace(/^\* /gm, '- ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  if (text.length <= CHANGELOG_LIMIT) return text;
-  const cut = text.slice(0, CHANGELOG_LIMIT);
+    .split(/^### /m)
+    .slice(1)
+    .map(section => {
+      const [heading, ...lines] = section.split('\n');
+      const items = lines
+        .filter(line => line.startsWith('* ') && !/\bbump\b/i.test(line))
+        .map(line => `- ${line.slice(2)}`);
+      return items.length ? `**${heading.trim()}**\n${items.join('\n')}` : '';
+    });
+  return sections.filter(Boolean).join('\n\n');
+}
+
+// Components whose version differs from the previous stable release
+function formatComponents(release, previous) {
+  if (!previous) return '';
+  const before = new Map(previous.components.map(c => [c.name, c.version]));
+  const lines = [];
+  if (previous.core !== release.core) lines.push(`- Plugify core ${previous.core} → ${release.core}`);
+  for (const c of release.components) {
+    const old = before.get(c.name);
+    before.delete(c.name);
+    if (old === c.version) continue;
+    const name = c.release_url ? `[${c.name}](${c.release_url})` : c.name;
+    lines.push(old ? `- ${name} ${old} → ${c.version}` : `- ${name} ${c.version} (new)`);
+  }
+  for (const name of before.keys()) lines.push(`- ${name} (removed)`);
+  return lines.length ? `**Updated components**\n${lines.join('\n')}` : '';
+}
+
+function limit(text) {
+  if (text.length <= DESCRIPTION_LIMIT) return text;
+  const cut = text.slice(0, DESCRIPTION_LIMIT);
   return `${cut.slice(0, cut.lastIndexOf('\n'))}\n…`;
 }
 
@@ -50,15 +78,23 @@ if (!release) {
   process.exit(1);
 }
 
+const stable = build.releases.filter(r => r.channel === 'stable');
+const previous = stable[stable.indexOf(release) + 1];
+const description = [formatComponents(release, previous), formatChangelog(release.changelog ?? '')]
+  .filter(Boolean)
+  .join('\n\n');
+
 const page = `${SITE_URL}/builds/${BUILD.replace(/^plugify-/, '')}`;
 const payload = {
   embeds: [
     {
       title: `${EMOJI} ${build.title} · v${release.version}`.trim(),
       url: page,
-      description: formatChangelog(release.changelog ?? ''),
+      description: limit(description),
       color: COLOR,
       fields: [{ name: 'Plugify core', value: release.core, inline: true }],
+      // A transparent 500x2 strip, the same one the other embeds of the server use, so they all have one width
+      image: { url: SPACER_URL },
       timestamp: new Date(release.date).toISOString(),
     },
   ],
