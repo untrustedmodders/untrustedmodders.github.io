@@ -31,3 +31,5 @@ Runs, in order:
 ## Deployment
 
 Pushing to `main` runs `.github/workflows/deploy.yml`: the checks above, then deployment to GitHub Pages. Pull requests run the same checks without deploying.
+
+A new release of [plugify-builds](https://github.com/untrustedmodders/plugify-builds) starts the same workflow. When the release is stable and the `DISCORD_WEBHOOK` secret is set, `scripts/notify-discord.mjs` announces it in Discord after the deployment. Run the script without the secret to print the message instead of sending it.

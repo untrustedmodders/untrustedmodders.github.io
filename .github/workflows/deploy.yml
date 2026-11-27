@@ -69,3 +69,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Announces a new stable build once the site that shows it is live
+  notify:
+    if: github.event_name == 'repository_dispatch' && github.event.client_payload.channel == 'stable'
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Notify Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          BUILD: ${{ github.event.client_payload.build }}
+          VERSION: ${{ github.event.client_payload.version }}
+        if: env.DISCORD_WEBHOOK != ''
+        run: node scripts/notify-discord.mjs
