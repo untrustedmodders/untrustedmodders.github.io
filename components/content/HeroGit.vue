@@ -1,5 +1,18 @@
 <template>
-  <section class="mx-auto flex max-w-[980px] flex-col items-center gap-2 py-8 md:py-12 md:pb-8 lg:py-16 lg:pb-10">
+  <section class="relative isolate mx-auto flex max-w-[980px] flex-col items-center gap-2 py-8 md:py-12 md:pb-8 lg:py-16 lg:pb-10">
+    <!-- Wider than the text column, fading out at the edges so it has no visible border -->
+    <ClientOnly>
+      <div
+          class="absolute inset-y-0 left-1/2 -z-10 w-[min(100vw-2rem,1400px)] -translate-x-1/2"
+          style="
+            mask-image: radial-gradient(ellipse 60% 75% at 50% 50%, #000 40%, transparent 100%),
+              linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
+            mask-composite: intersect;
+          "
+      >
+        <HeroLangField />
+      </div>
+    </ClientOnly>
     <NuxtLink
         v-if="announcement"
         :to="announcement.to"

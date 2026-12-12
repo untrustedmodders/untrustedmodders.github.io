@@ -89,6 +89,10 @@ export default defineNuxtConfig({
       // Vite's dev scanner picks up the theme's build-time tailwind plugin as a
       // client dependency and then fails to bundle its native oxide binary
       exclude: ['@tailwindcss/vite'],
+      // The theme loads mermaid, whose dependencies include CommonJS-only packages
+      // (dayjs, @braintree/sanitize-url). The scanner misses it inside the theme, and
+      // unless it is pre-bundled the dev client crashes on start and never hydrates
+      include: ['mermaid'],
     },
   },
   compatibilityDate: '2025-12-26',
