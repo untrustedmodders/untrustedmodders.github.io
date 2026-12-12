@@ -1,18 +1,22 @@
 <template>
   <section class="relative isolate mx-auto flex max-w-[980px] flex-col items-center gap-2 py-8 md:py-12 md:pb-8 lg:py-16 lg:pb-10">
-    <!-- Wider than the text column, fading out at the edges so it has no visible border -->
-    <ClientOnly>
-      <div
-          class="absolute inset-y-0 left-1/2 -z-10 w-[min(100vw-2rem,1400px)] -translate-x-1/2"
-          style="
-            mask-image: radial-gradient(ellipse 60% 75% at 50% 50%, #000 40%, transparent 100%),
-              linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
-            mask-composite: intersect;
-          "
-      >
+    <!-- Spans the screen (2rem short of it, so a scrollbar never makes it overflow) and fades
+         out to nothing on every side, so it has no visible border.
+         The box is rendered on the server too: in its place <ClientOnly> would leave an
+         empty span that takes a flex gap, and the hero would jump up once it is replaced -->
+    <div
+        aria-hidden="true"
+        class="absolute inset-y-0 left-1/2 -z-10 w-[calc(100vw-2rem)] -translate-x-1/2"
+        style="
+          mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent),
+            linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
+          mask-composite: intersect;
+        "
+    >
+      <ClientOnly>
         <HeroLangField />
-      </div>
-    </ClientOnly>
+      </ClientOnly>
+    </div>
     <NuxtLink
         v-if="announcement"
         :to="announcement.to"
@@ -24,13 +28,13 @@
         <UiSeparator class="mx-2 h-4" orientation="vertical" />
       </template>
       <span class="sm:hidden">{{ announcement.title }}</span>
-      <span class="hidden sm:inline">
+      <!-- The version arrives after the page is shown, so it gets a slot of fixed size:
+           otherwise the badge, and everything below it, jumps when it replaces the spinner -->
+      <span class="hidden items-center sm:inline-flex">
         {{ announcement.title }}
-        <span v-if="loading">
-          <Icon name="lucide:refresh-ccw" class="mr-2 size-4 animate-spin" />
-        </span>
-        <span v-else-if="!error">
-          {{ release?.tag }}
+        <span v-if="!error" class="ml-1 inline-flex h-5 min-w-14 items-center justify-center tabular-nums">
+          <Icon v-if="loading" name="lucide:refresh-ccw" class="size-3.5 animate-spin text-muted-foreground" />
+          <template v-else>{{ release?.tag }}</template>
         </span>
       </span>
       <Icon name="lucide:arrow-right" class="ml-1 size-4" />
