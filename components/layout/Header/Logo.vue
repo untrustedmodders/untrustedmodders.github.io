@@ -1,8 +1,8 @@
 <template>
   <div>
-    <NuxtLinkLocale v-if="logo.light && logo.dark" :to="localePath('/')" class="flex">
-      <NuxtImg :src="logo.light" alt="Plugify" class="h-7 dark:hidden" />
-      <NuxtImg :src="logo.dark" alt="Plugify" class="hidden h-7 dark:block" />
+    <NuxtLinkLocale :to="localePath('/')" class="flex">
+      <!-- Inline SVG instead of <NuxtImg>: no request, so it is there on first paint in both themes -->
+      <LayoutHeaderLogoMark class="h-7 w-auto text-[#1F2123] dark:text-[#FCFCFC]" />
       <span v-if="showTitle && title" class="ml-3 self-center font-bold">
         {{ $t(title) }}
       </span>
@@ -11,6 +11,6 @@
 </template>
 
 <script setup lang="ts">
-const { logo, title, showTitle } = useConfig().value.header;
+const { title, showTitle } = useConfig().value.header;
 const { localePath } = useI18nDocs();
 </script>
