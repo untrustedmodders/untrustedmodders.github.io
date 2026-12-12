@@ -1,7 +1,8 @@
-<!-- Copy of the shadcn-docs-nuxt app.vue with one change: the body class and
-     radius are passed to useHead as reactive values. The theme passes the
+<!-- Copy of the shadcn-docs-nuxt app.vue with two changes: the body class and
+     radius are passed to useHead as reactive values (the theme passes the
      values read at startup, so every head update on navigation put the old
-     colour and radius back until the page was reloaded. -->
+     colour and radius back until the page was reloaded), and a script applies
+     the saved colour before the first paint (themeBootScript.ts). -->
 <template>
   <NuxtLoadingIndicator :color="false" class="z-100 bg-primary/80" />
   <LayoutBanner v-if="config.banner.enable" />
@@ -40,6 +41,7 @@
 
 <script setup lang="ts">
 import Toaster from 'shadcn-docs-nuxt/components/ui/toast/Toaster.vue';
+import { themes } from '~/lib/themes';
 
 const { page } = useContent();
 const config = useConfig();
@@ -67,6 +69,14 @@ useHead({
       rel: 'icon',
       type: 'image/x-icon',
       href: '/favicon.ico',
+    },
+  ],
+  // Applies the saved theme colour before the first paint, see themeBootScript.ts
+  script: [
+    {
+      key: 'theme-boot',
+      tagPosition: 'bodyOpen',
+      innerHTML: themeBootScript(['plugify-theme'], themes.map(t => t.name)),
     },
   ],
 });
